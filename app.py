@@ -3,9 +3,7 @@ import sqlite3
 from flask import Flask, render_template
 
 app = Flask(__name__)
-
-# ik ur not gonna remeber to change this :P hiiiii
-app.secret_key = "ilovebridge1234(changethislol)"
+app.secret_key = os.environ["SECRET_KEY"]
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 DB_PATH = os.path.join(BASE_DIR, "fleet.db")
