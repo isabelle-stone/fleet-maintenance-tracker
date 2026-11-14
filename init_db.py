@@ -11,8 +11,10 @@ SCHEMA_PATH = os.path.join(BASE_DIR, "schema.sql")
 
 FLEETS = ["M7", "M9", "C3"]
 
+# (car_number, fleet_name)
 CARS = [ ("7001", "M7"), ("7002", "M7"), ("7003", "M7"), ("7004", "M7"), ("9001", "M9"), ("9002", "M9"), ("9003", "M9"), ("3001", "C3"), ("3002", "C3") ]
 
+# (task title, interval in days)
 TASKS = [
     ("Brake Inspection", 92),
     ("HVAC Filter Change", 92),
@@ -32,12 +34,27 @@ FLEET_TASKS = {
 NEVER_SERVICED = "3002"
 
 def main():
+    # open/create fleet.db
     conn = sqlite3.connect(DB_PATH)
-    conn.execute("PRAGMA forgein_keys = ON")
+    conn.execute("PRAGMA foregein_keys = ON")
     cur = conn.cursor()
 
+    # run schema.sql
     with open(SCHEMA_PATH) as f:
         cur.executescript(f.read())
+    
+    # insert each fleet
+    cur.executemany("INSERT INTO Fleet (fleet_name) VALUES (?)", [(name,) for name in FLEETS])
+
+    # insert each car
+    for number, fleet in CARS:
+        cur.execute(
+            "INSERT INTO Car (car_number, fleet_id) "
+            "SELECT ?, fleet_id FROM Fleet WHERE fleet_name = ?",
+            (number, fleet)
+        )
+
+    
     
     
 
