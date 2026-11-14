@@ -36,7 +36,7 @@ NEVER_SERVICED = "3002"
 def main():
     # open/create fleet.db
     conn = sqlite3.connect(DB_PATH)
-    conn.execute("PRAGMA foregein_keys = ON")
+    conn.execute("PRAGMA foreign_keys = ON")
     cur = conn.cursor()
 
     # run schema.sql
@@ -54,10 +54,49 @@ def main():
             (number, fleet)
         )
 
-    
-    
-    
+    # insert maint tasks
+    cur.executemany("INSERT INTO MaintTask (maint_task_title, maint_task_interval_days) VALUES (?, ?)", TASKS)
 
+    # linking tasks to fleets (junction table)
+    for fleet, titles in FLEET_TASKS.items():
+        for title in titles:
+            cur.execute(
+                "INSERT INTO FleetTask (fleet_id, maint_task_id) "
+                "SELECT f.fleet_id, t.maint_task_id FROM Fleet f, MaintTask t "
+                "WHERE f.fleet_name = ? AND t.maint_task_title = ?",
+                (fleet, title)
+            )
+    
+    # demo login
+    cur.execute("INSERT INTO User (user_username, user_password_hash) VALUES (?, ?)", ("demo", generate_password_hash("demo123")))
+    user_id = cur.lastrowid
+
+    pairs = cur.execute(
+        "SELECT c.car_id, c.car_number, t.maint_task_id, t.maint_task_interval_days "
+        "FROM Car c "
+        "JOIN FleetTask ft ON ft.fleet_id = c.fleet_id "
+        "JOIN MaintTask t ON t.maint_task_id = ft.maint_task_id"
+    ).fetchall()
+
+    random.seed(45)
+    today = date.today()
+
+    for car_id, car_number, task_id, interval in pairs:
+        if car_number == NEVER_SERVICED:
+            continue
+        last = random.randint(0, int(interval * 1.25))
+        for days_ago in (last + interval, last):
+            performed = (today - timedelta(days=days_ago)).isoformat()
+            cur.execute(
+                "INSERT INTO WorkOrder (car_id, maint_task_id, user_id, "
+                "work_order_performed_on, work_order_notes) VALUES (?, ?, ?, ?, ?)",
+                (car_id, task_id, user_id, performed, "Routine inspection")
+            )
+    
+    conn.commit()
+    conn.close()
+    print("fleet.db seeded")
+    
 
 if __name__ == "__main__":
     main()
