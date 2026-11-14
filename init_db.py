@@ -2,6 +2,8 @@ import os
 import random
 import sqlite3
 
+from datetime import date, timedelta
+from werkzeug.security import generate_password_hash
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 DB_PATH = os.path.join(BASE_DIR, "fleet.db")
@@ -25,3 +27,20 @@ FLEET_TASKS = {
     "M9": ["Brake Inspection", "HVAC Filter Change", "Door System Check", "Truck & Wheel Inspection", "Third Rail Shoe Inspection", "Coupler Inspection"],
     "C3": ["Brake Inspection", "HVAC Filter Change", "Door System Check", "Truck & Wheel Inspection", "Coupler Inspection"]
 }
+
+# overdue car...
+NEVER_SERVICED = "3002"
+
+def main():
+    conn = sqlite3.connect(DB_PATH)
+    conn.execute("PRAGMA forgein_keys = ON")
+    cur = conn.cursor()
+
+    with open(SCHEMA_PATH) as f:
+        cur.executescript(f.read())
+    
+    
+
+
+if __name__ == "__main__":
+    main()
