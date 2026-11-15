@@ -4,13 +4,14 @@
   <title>{% block title %}Fleet Maintenance Tracker{% endblock %}</title>
 </head>
 <body>
-  <nav>
-    <a href="{{ url_for('index') }}">Home</a>
-    {% if session.user_id %}
-      | User logged in: {{ session.username }}
-      | <a href="{{ url_for('logout') }}">Log out</a>
-    {% endif %}
-  </nav>
+    <nav>
+        <a href="{{ url_for('index') }}">Home</a>
+        {% if session.user_id %}
+          | <a href="{{ url_for('overdue') }}">Overdue</a>
+          | User logged in: {{ session.username }}
+          | <a href="{{ url_for('logout') }}">Log out</a>
+        {% endif %}
+      </nav>
 
   {% with messages = get_flashed_messages() %}
     {% if messages %}

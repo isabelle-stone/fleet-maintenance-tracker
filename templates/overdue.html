@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block content %}
+  <h1>Overdue Maintenance</h1>
+  <p>{{ rows|length }} overdue task(s)</p>
+
+  <table border="1">
+    <tr>
+      <th>Car</th>
+      <th>Fleet</th>
+      <th>Task</th>
+      <th>Interval (days)</th>
+      <th>Last Performed</th>
+      <th>Due Date</th>
+      <th>Days Overdue</th>
+    </tr>
+    {% for r in rows %}
+    <tr>
+      <td>{{ r.car_number }}</td>
+      <td>{{ r.fleet_name }}</td>
+      <td>{{ r.maint_task_title }}</td>
+      <td>{{ r.maint_task_interval_days }}</td>
+      <td>{{ r.last_performed or "Never" }}</td>
+      <td>{{ r.due_date or "—" }}</td>
+      <td>{{ r.days_overdue if r.days_overdue is not none else "Never serviced" }}</td>
+    </tr>
+    {% endfor %}
+  </table>
+{% endblock %}
