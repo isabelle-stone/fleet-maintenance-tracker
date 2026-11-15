@@ -6,11 +6,12 @@ from functools import wraps
 from werkzeug.security import check_password_hash
 from dotenv import load_dotenv
 
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+load_dotenv(os.path.join(BASE_DIR, ".env"))
 
 app = Flask(__name__)
 app.secret_key = os.environ["SECRET_KEY"]
 
-BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 DB_PATH = os.path.join(BASE_DIR, "fleet.db")
 
 def get_db():
@@ -19,6 +20,31 @@ def get_db():
     conn.execute("PRAGMA foreign_keys = ON")
     return conn
 
+# login necessities (definitely not how you spell that word, sorry friends!)
+def login_required(view):
+
+
+@app.route("/login", methods=["GET", "POST"])
+
+def login():
+    if request.method == "POST":
+        username = request.form["username"]
+        password = request.form["password"]
+
+        conn = get_db()
+        user = conn.execute("SELECT * FROM User WHERE user_username = ?", (username,)).fetchone()
+        conn.close()
+
+        # check password vs hash
+        if user and check_password_hash(user["user_password_hash"], password):
+            session.clear()
+            session["user_id"] = user["user_id"]
+            session["username"] = user["user_username"]
+            return redirect(url_for("index"))
+
+        flash("Invalid username or password")
+
+    return render_template("login.html")
 
 @app.route("/logout")
 def logout():
