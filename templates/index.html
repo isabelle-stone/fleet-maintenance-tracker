@@ -1,9 +1,5 @@
-<!DOCTYPE html>
-
-<html>
-<head><title>Fleet Maintenance Tracker</title></head>
-<body>
+{% extends "base.html" %}
+{% block content %}
   <h1>Fleet Maintenance Tracker</h1>
-  <p>HEYYYyyyyy :P </p>
-</body>
-</html>
+  <p>HEYYYyyyyy {{ session.username }} :P</p>
+{% endblock %}
