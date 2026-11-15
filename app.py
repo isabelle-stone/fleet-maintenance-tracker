@@ -1,6 +1,11 @@
 import os
 import sqlite3
-from flask import Flask, render_template
+from flask import Flask, render_template, request, redirect, url_for, session, flash
+
+from functools import wraps
+from werkzeug.security import check_password_hash
+from dotenv import load_dotenv
+
 
 app = Flask(__name__)
 app.secret_key = os.environ["SECRET_KEY"]
@@ -14,7 +19,14 @@ def get_db():
     conn.execute("PRAGMA foreign_keys = ON")
     return conn
 
+
+@app.route("/logout")
+def logout():
+    session.clear()
+    return redirect(url_for("login"))
+
 @app.route("/")
+@login_required
 def index():
     return render_template("index.html")
 
