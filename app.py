@@ -62,5 +62,32 @@ def logout():
 def index():
     return render_template("index.html")
 
+@app.route("/overdue")
+@login_required
+def overdue():
+    conn = get_db()
+    rows = conn.execute("""WITH latest AS (
+        SELECT car_id, maint_task_id, 
+        MAX(work_order_performed_on) AS last_performed 
+        FROM WorkOrder
+        GROUP BY car_id, maint_task_id
+        ),
+        schedule AS (
+            SELECT c.car_id, c.car_number, f.fleet_name, mt.maint_task_title, mt.maint_task_interval_days, l.last_performed,
+            DATE(l.last_performed, '+' || mt.maint_task_interval_days || ' days') AS due_date
+            FROM Car c
+            JOIN Fleet f ON f.fleet_id = c.fleet_id
+            JOIN FleetTask ft ON ft.fleet_id = c.fleet_id
+            JOIN MaintTask mt ON mt.maint_task_id = ft.maint_task_id
+            LEFT JOIN latest l ON l.car_id = c.car_id AND l.maint_task_id = mt.maint_task_id
+        )
+        SELECT *, CAST(JULIANDAY('now') - JULIANDAY(due_date) AS INTEGER) AS days_overdue
+        FROM schedule
+        WHERE last_performed IS NULL OR due_date < DATE('now')
+        ORDER BY due_date IS NOT NULL, due_date""").fetchall()
+    conn.close()
+    return render_template("overdue.html", rows=rows)
+
+
 if __name__ == "__main__":
     app.run(debug=True, port=5001)
