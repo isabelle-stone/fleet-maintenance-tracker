@@ -22,6 +22,12 @@ def get_db():
 
 # login necessities (definitely not how you spell that word, sorry friends!)
 def login_required(view):
+    @wraps(view)
+    def wrapped(*args, **kwargs):
+        if ("user_id") not in session:
+            return redirect(url_for("login"))
+        return view(*args, **kwargs)
+    return wrapped
 
 
 @app.route("/login", methods=["GET", "POST"])
