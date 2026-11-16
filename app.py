@@ -89,5 +89,78 @@ def overdue():
     return render_template("overdue.html", rows=rows)
 
 
+@app.route("/cars")
+@login_required
+def cars():
+    conn = get_db()
+    rows = conn.execute("""
+        SELECT c.car_id, c.car_number, f.fleet_name
+        FROM Car c
+        JOIN Fleet f ON f.fleet_id = c.fleet_id
+        ORDER BY f.fleet_name, c.car_number""").fetchall()
+    conn.close()
+    return render_template("cars.html", cars=rows)
+
+@app.route("/cars/add", methods=["GET", "POST"])
+@login_required
+def add_car():
+    conn = get_db()
+    fleets = conn.execute("SELECT fleet_id, fleet_name FROM Fleet ORDER BY fleet_name").fetchall()
+
+    if request.method == "POST":
+        car_number = request.form["car_number"].strip()
+        fleet_id = request.form["fleet_id"]
+        try:
+            conn.execute("INSERT INTO Car (car_number, fleet_id) VALUES (?, ?)", (car_number, fleet_id))
+            conn.commit()
+            conn.close()
+            flash(f"Car {car_number} added")
+            return redirect(url_for("cars"))
+        except sqlite3.IntegrityError:
+            flash(f"Car {car_number} already exists")
+
+    conn.close()
+    return render_template("car_form.html", fleets=fleets, car=None)
+
+@app.route("/cars/<int:car_id>/edit", methods=["GET", "POST"])
+@login_required
+def edit_car(car_id):
+    conn = get_db()
+    car = conn.execute("SELECT * FROM Car WHERE car_id = ?", (car_id,)).fetchone()
+    if car is None:
+        conn.close()
+        flash("Car not found")
+        return redirect(url_for("cars"))
+
+    fleets = conn.execute("SELECT fleet_id, fleet_name FROM Fleet ORDER BY fleet_name").fetchall()
+
+    if request.method == "POST":
+        car_number = request.form["car_number"].strip()
+        fleet_id = request.form["fleet_id"]
+        try:
+            conn.execute("UPDATE Car SET car_number = ?, fleet_id = ? WHERE car_id = ?", (car_number, fleet_id, car_id))
+            conn.commit()
+            conn.close()
+            flash(f"Car {car_number} updated")
+            return redirect(url_for("cars"))
+        except sqlite3.IntegrityError:
+            flash(f"Car {car_number} already exists")
+
+    conn.close()
+    return render_template("car_form.html", fleets=fleets, car=car)
+
+@app.route("/cars/<int:car_id>/delete", methods=["POST"])
+@login_required
+def delete_car(car_id):
+    conn = get_db()
+    try:
+        conn.execute("DELETE FROM Car WHERE car_id = ?", (car_id,))
+        conn.commit()
+        flash("Car deleted")
+    except sqlite3.IntegrityError:
+        flash("Can't delete a car that has work orders")
+    conn.close()
+    return redirect(url_for("cars"))
+
 if __name__ == "__main__":
     app.run(debug=True, port=5001)
