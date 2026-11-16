@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block content %}
+  <h1>{{ "Edit Car" if car else "Add Car" }}</h1>
+
+  <form method="post">
+    <label>Car number
+      <input name="car_number" value="{{ car.car_number if car else '' }}" required>
+    </label><br>
+
+    <label>Fleet
+      <select name="fleet_id" required>
+        {% for f in fleets %}
+          <option value="{{ f.fleet_id }}"
+            {% if car and car.fleet_id == f.fleet_id %}selected{% endif %}>
+            {{ f.fleet_name }}
+          </option>
+        {% endfor %}
+      </select>
+    </label><br>
+
+    <button type="submit">Save</button>
+    <a href="{{ url_for('cars') }}">Cancel</a>
+  </form>
+{% endblock %}
