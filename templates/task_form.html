@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block content %}
+  <h1>{{ "Edit Task" if task else "Add Task" }}</h1>
+
+  <form method="post">
+    <label>Title
+      <input name="title" value="{{ task.maint_task_title if task else '' }}" required>
+    </label><br>
+
+    <label>Interval (days)
+      <input name="interval_days" type="number" min="1"
+             value="{{ task.maint_task_interval_days if task else '' }}" required>
+    </label><br>
+
+    <p>Applies to fleets:</p>
+    {% for f in fleets %}
+      <label>
+        <input type="checkbox" name="fleet_ids" value="{{ f.fleet_id }}"
+          {% if f.fleet_id in selected %}checked{% endif %}>
+        {{ f.fleet_name }}
+      </label><br>
+    {% endfor %}
+
+    <button type="submit">Save</button>
+    <a href="{{ url_for('tasks') }}">Cancel</a>
+  </form>
+{% endblock %}

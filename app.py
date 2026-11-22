@@ -164,7 +164,16 @@ def delete_car(car_id):
 
 # maintenence tasks:
 @app.route("/tasks")
-@
+@login_required
+def tasks():
+    conn = get_db()
+    rows = conn.execute(
+        """ 
+        SELECT mt.
+
+        """).fetchall()
+    conn.close()
+    return render_template("tasks.html", tasks=rows)
 
 
 if __name__ == "__main__":
