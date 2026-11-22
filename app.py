@@ -162,5 +162,10 @@ def delete_car(car_id):
     conn.close()
     return redirect(url_for("cars"))
 
+# maintenence tasks:
+@app.route("/tasks")
+@
+
+
 if __name__ == "__main__":
     app.run(debug=True, port=5001)
