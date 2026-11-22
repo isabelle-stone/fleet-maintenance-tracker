@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block content %}
+  <h1>Maintenance Tasks</h1>
+  <p><a href="{{ url_for('add_task') }}">+ Add task</a></p>
+
+  <table border="1">
+    <tr>
+      <th>Task</th>
+      <th>Interval (days)</th>
+      <th>Fleets</th>
+      <th></th>
+    </tr>
+    {% for t in tasks %}
+    <tr>
+      <td>{{ t.maint_task_title }}</td>
+      <td>{{ t.maint_task_interval_days }}</td>
+      <td>{{ t.fleets or "None" }}</td>
+      <td>
+        <a href="{{ url_for('edit_task', task_id=t.maint_task_id) }}">Edit</a>
+        <form method="post" action="{{ url_for('delete_task', task_id=t.maint_task_id) }}" style="display:inline">
+          <button type="submit" onclick="return confirm('Delete {{ t.maint_task_title }}?')">Delete</button>
+        </form>
+      </td>
+    </tr>
+    {% endfor %}
+  </table>
+{% endblock %}
