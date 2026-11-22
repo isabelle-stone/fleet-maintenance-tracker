@@ -169,11 +169,91 @@ def tasks():
     conn = get_db()
     rows = conn.execute(
         """ 
-        SELECT mt.
-
+        SELECT mt.maint_task_id, mt.maint_task_title, mt.maint_task_interval_days, GROUP_CONCAT(f.fleet_name, ', ') AS fleets
+        FROM MaintTask mt
+        LEFT JOIN FleetTask ft ON ft.maint_task_id = mt.maint_task_id
+        LEFT JOIN Fleet f ON f.fleet_id = ft.fleet_id
+        GROUP BY mt.maint_task_id
+        ORDER BY mt.maint_task_title
         """).fetchall()
     conn.close()
     return render_template("tasks.html", tasks=rows)
+
+
+@app.route("/tasks/add", methods=["GET", "POST"])
+@login_required
+def add_task():
+    conn = get_db()
+    fleets = conn.execute("SELECT fleet_id, fleet_name FROM Fleet ORDER BY fleet_name").fetchall()
+
+    if request.method == "POST":
+        title = request.form["title"].strip()
+        interval = request.form["interval_days"]
+        f_ids = request.form.getlist("fleet_ids")
+
+        try:
+            cur = conn.execute("INSERT INTO MaintTask (maint_task_title, maint_task_interval_days) VALUES (?, ?)", (title, interval))
+            save_fleet_links(conn, cur.lastrowid, f_ids)
+            conn.commit()
+            conn.close()
+            flash(f"Task added: {title}")
+            return redirect(url_for("tasks"))
+        except sqlite3.IntegrityError:
+            conn.rollback()
+            flash("Interval has to be a whole number & positive")
+    conn.close()
+    return render_template("task_form.html", fleets=fleets, task=None, selected=[])
+
+def save_fleet_links(conn, task_id, fleet_ids):
+    # replace tasks FT rows w/ the checked fleets
+    conn.execute("DELETE FROM FleetTask WHERE maint_task_id = ?", (task_id,))
+    for f_id in fleet_ids:
+        conn.execute("INSERT INTO FleetTask (fleet_id, maint_task_id) VALUES (?, ?)", (f_id, task_id))
+
+@app.route("/tasks/<int:task_id>/edit", methods=["GET", "POST"])
+@login_required
+def edit_task(task_id):
+    conn = get_db()
+    task = conn.execute("SELECT * FROM MaintTask WHERE maint_task_id = ?", (task_id,)).fetchone()
+    if task is None:
+        conn.close()
+        flash("Task not found")
+        return redirect(url_for("tasks"))
+    
+    fleets = conn.execute("SELECT fleet_id, fleet_name FROM Fleet ORDER BY fleet_name").fetchall()
+    selected = [r["fleet_id"] for r in conn.execute("SELECT fleet_id FROM FleetTask WHERE maint_task_id = ?", (task_id,))]
+
+    if request.method == "POST":
+        title = request.form["title"].strip() 
+        interval = request.form["interval_days"] 
+        f_ids = request.form.getlist("fleet_ids")
+
+        try:
+            conn.execute("UPDATE MaintTask SET maint_task_title = ?, maint_task_interval_days = ? WHERE maint_task_id = ?", (title, interval, task_id))
+            save_fleet_links(conn, task_id, f_ids)
+            conn.commit()
+            conn.close()
+            flash(f"Task updated: {title}")
+            return redirect(url_for("tasks"))
+        except sqlite3.IntegrityError:
+            conn.rollback()
+            flash("Interval has to be a whole number & positive")
+    conn.close()
+    return render_template("task_form.html", fleets=fleets, task=task, selected=selected)
+
+@app.route("/tasks/<int:task_id>/delete", methods=["POST"]) 
+@login_required 
+def delete_task(task_id): 
+    conn = get_db() 
+    try: 
+        conn.execute("DELETE FROM MaintTask WHERE maint_task_id = ?", (task_id,)) 
+        conn.commit() 
+        flash("Task deleted") 
+    except sqlite3.IntegrityError: 
+        flash("Can't delete a task that has work order") 
+    conn.close() 
+    return redirect(url_for("tasks"))
+
 
 
 if __name__ == "__main__":
