@@ -12,6 +12,7 @@
       <th>Last Performed</th>
       <th>Due Date</th>
       <th>Days Overdue</th>
+      <th></th>
     </tr>
     {% for r in rows %}
     <tr>
@@ -22,6 +23,7 @@
       <td>{{ r.last_performed or "Never" }}</td>
       <td>{{ r.due_date or "—" }}</td>
       <td>{{ r.days_overdue if r.days_overdue is not none else "Never serviced" }}</td>
+      <td><a href="{{ url_for('new_work_order', car_id=r.car_id, task_id=r.maint_task_id) }}">Log</a></td>
     </tr>
     {% endfor %}
   </table>

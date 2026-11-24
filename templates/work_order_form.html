@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% block content %}
+  <h1>Log Work Order</h1>
+
+  <!-- 
+    pick a car 
+    changing car reloads page with that car's tasks
+ -->
+  <form method="get">
+    <label>Car
+      <select name="car_id" onchange="this.form.submit()" required>
+        <option value="">-- choose a car --</option>
+        {% for c in cars %}
+          <option value="{{ c.car_id }}" {% if c.car_id == car_id %}selected{% endif %}>
+            {{ c.car_number }} ({{ c.fleet_name }})
+          </option>
+        {% endfor %}
+      </select>
+    </label>
+    <noscript><button type="submit">Choose</button></noscript>
+  </form>
+
+  <!-- only shows once a car is picked -->
+  {% if car_id %}
+  <form method="post">
+    <input type="hidden" name="car_id" value="{{ car_id }}">
+
+    <label>Task
+      <select name="task_id" required>
+        {% for t in tasks %}
+          <option value="{{ t.maint_task_id }}" {% if t.maint_task_id == task_id %}selected{% endif %}>
+            {{ t.maint_task_title }}
+          </option>
+        {% endfor %}
+      </select>
+    </label><br>
+
+    <label>Date performed
+      <input type="date" name="performed_on" value="{{ today }}" max="{{ today }}" required>
+    </label><br>
+
+    <label>Notes
+      <input name="notes">
+    </label><br>
+
+    <button type="submit">Log work order</button>
+    <a href="{{ url_for('overdue') }}">Cancel</a>
+  </form>
+  {% endif %}
+{% endblock %}

@@ -5,6 +5,7 @@ from flask import Flask, render_template, request, redirect, url_for, session, f
 from functools import wraps
 from werkzeug.security import check_password_hash
 from dotenv import load_dotenv
+from datetime import date
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 load_dotenv(os.path.join(BASE_DIR, ".env"))
@@ -73,7 +74,7 @@ def overdue():
         GROUP BY car_id, maint_task_id
         ),
         schedule AS (
-            SELECT c.car_id, c.car_number, f.fleet_name, mt.maint_task_title, mt.maint_task_interval_days, l.last_performed,
+            SELECT c.car_id, c.car_number, f.fleet_name, mt.maint_task_id, mt.maint_task_title, mt.maint_task_interval_days, l.last_performed,
             DATE(l.last_performed, '+' || mt.maint_task_interval_days || ' days') AS due_date
             FROM Car c
             JOIN Fleet f ON f.fleet_id = c.fleet_id
@@ -254,7 +255,50 @@ def delete_task(task_id):
     conn.close() 
     return redirect(url_for("tasks"))
 
+# Work orders:
 
+# new work order
+@app.route("/work-orders/new", methods=["GET", "POST"])
+@login_required 
+def new_work_order(): 
+    conn = get_db() 
+    cars = conn.execute(
+        """ SELECT c.car_id, c.car_number, f.fleet_name 
+        FROM Car c 
+        JOIN Fleet f ON f.fleet_id = c.fleet_id 
+        ORDER BY f.fleet_name, c.car_number """).fetchall()
+    
+    # car_id comes from the URL (?car_id=3) on GET.. or from form on POST 
+    car_id = request.values.get("car_id", type=int) 
+    task_id = request.values.get("task_id", type=int)
+
+    # only the tasks that apply to chosen car's fleet ...
+    tasks = [] 
+    if car_id: 
+        tasks = conn.execute(
+            """ SELECT mt.maint_task_id, mt.maint_task_title 
+            FROM Car c JOIN FleetTask ft ON ft.fleet_id = c.fleet_id 
+            JOIN MaintTask mt ON mt.maint_task_id = ft.maint_task_id 
+            WHERE c.car_id = ? 
+            ORDER BY mt.maint_task_title """, (car_id,)).fetchall()
+    
+        if request.method == "POST": 
+            performed_on = request.form["performed_on"] 
+            notes = request.form["notes"].strip() or None 
+            valid_task_ids = [t["maint_task_id"] for t in tasks] 
+            
+            if task_id not in valid_task_ids: 
+                flash("That task does not apply to this car's fleet") 
+            elif performed_on > date.today().isoformat(): 
+                flash("Date can't be in the future") 
+            else: 
+                conn.execute(""" INSERT INTO WorkOrder (car_id, maint_task_id, user_id, work_order_performed_on, work_order_notes) VALUES (?, ?, ?, ?, ?) """, (car_id, task_id, session["user_id"], performed_on, notes)) 
+                conn.commit() 
+                conn.close() 
+                flash("Work order logged") 
+                return redirect(url_for("overdue"))
+    conn.close() 
+    return render_template("work_order_form.html", cars=cars, tasks=tasks, car_id=car_id, task_id=task_id, today=date.today().isoformat())
 
 if __name__ == "__main__":
     app.run(debug=True, port=5001)
