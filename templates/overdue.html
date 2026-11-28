@@ -3,7 +3,7 @@
   <h1>Overdue Maintenance</h1>
   <p>{{ rows|length }} overdue task(s)</p>
 
-  <table border="1">
+  <table>
     <tr>
       <th>Car</th>
       <th>Fleet</th>
@@ -15,7 +15,7 @@
       <th></th>
     </tr>
     {% for r in rows %}
-    <tr>
+    <tr class="{{ 'never' if r.last_performed is none else '' }}">
       <td><a href="{{ url_for('car_history', car_id=r.car_id) }}">{{ r.car_number }}</a></td>
       <td>{{ r.fleet_name }}</td>
       <td>{{ r.maint_task_title }}</td>

@@ -2,28 +2,30 @@
 <html>
 <head>
   <title>{% block title %}Fleet Maintenance Tracker{% endblock %}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
 </head>
 <body>
-    <nav>
-        <a href="{{ url_for('index') }}">Home</a>
-        {% if session.user_id %}
-          | <a href="{{ url_for('overdue') }}">Overdue</a>
-          | User logged in: {{ session.username }}
-          | <a href="{{ url_for('logout') }}">Log out</a>
-          | <a href="{{ url_for('cars') }}">Cars</a>
-          | <a href="{{ url_for('tasks') }}">Tasks</a>
-          | <a href="{{ url_for('new_work_order') }}">Log Work</a>
-        {% endif %}
-      </nav>
-
-  {% with messages = get_flashed_messages() %}
-    {% if messages %}
-      <ul>
-        {% for m in messages %}<li>{{ m }}</li>{% endfor %}
-      </ul>
+  <nav>
+    <a href="{{ url_for('index') }}">Home</a>
+    {% if session.user_id %}
+      <a href="{{ url_for('overdue') }}">Overdue</a>
+      <a href="{{ url_for('cars') }}">Cars</a>
+      <a href="{{ url_for('tasks') }}">Tasks</a>
+      <a href="{{ url_for('new_work_order') }}">Log Work</a>
+      <span class="user">{{ session.username }} · <a href="{{ url_for('logout') }}">Log out</a></span>
     {% endif %}
-  {% endwith %}
+  </nav>
+  <main>
+    {% with messages = get_flashed_messages() %}
+      {% if messages %}
+        <ul class="flash">
+          {% for m in messages %}<li>{{ m }}</li>{% endfor %}
+        </ul>
+      {% endif %}
+    {% endwith %}
+  
+    {% block content %}{% endblock %}
+  </main>
 
-  {% block content %}{% endblock %}
 </body>
 </html>

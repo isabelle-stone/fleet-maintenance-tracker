@@ -3,7 +3,7 @@
   <h1>Cars</h1>
   <p><a href="{{ url_for('add_car') }}">+ Add car</a></p>
 
-  <table border="1">
+  <table>
     <tr>
       <th>Car</th>
       <th>Fleet</th>
@@ -16,7 +16,7 @@
       <td>
         <a href="{{ url_for('edit_car', car_id=c.car_id) }}">Edit</a>
         <form method="post" action="{{ url_for('delete_car', car_id=c.car_id) }}" style="display:inline">
-          <button type="submit" onclick="return confirm('Delete car {{ c.car_number }}?')">Delete</button>
+          <button type="submit" class="danger" onclick="return confirm('Delete car {{ c.car_number }}?')">Delete</button>
         </form>
       </td>
     </tr>
