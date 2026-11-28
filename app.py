@@ -163,6 +163,31 @@ def delete_car(car_id):
     conn.close()
     return redirect(url_for("cars"))
 
+@app.route("/cars/<int:car_id>/history")
+@login_required
+def car_history(car_id):
+    conn = get_db()
+    car = conn.execute(
+        """
+        SELECT c.car_id, c.car_number, f.fleet_name
+        FROM Car c JOIN Fleet f ON f.fleet_id = c.fleet_id
+        WHERE c.car_id = ?""", (car_id,)).fetchone()
+    if car is None:
+        conn.close()
+        flash("Car not found")
+        return redirect(url_for("cars"))
+
+    orders = conn.execute(
+        """
+        SELECT wo.work_order_performed_on, mt.maint_task_title, u.user_username, wo.work_order_notes
+        FROM WorkOrder wo
+        JOIN MaintTask mt ON mt.maint_task_id = wo.maint_task_id
+        JOIN User u       ON u.user_id = wo.user_id
+        WHERE wo.car_id = ?
+        ORDER BY wo.work_order_performed_on DESC, wo.work_order_id DESC""", (car_id,)).fetchall()
+    conn.close()
+    return render_template("car_history.html", car=car, orders=orders)
+
 # maintenence tasks:
 @app.route("/tasks")
 @login_required

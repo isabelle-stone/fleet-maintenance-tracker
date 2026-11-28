@@ -16,7 +16,7 @@
     </tr>
     {% for r in rows %}
     <tr>
-      <td>{{ r.car_number }}</td>
+      <td><a href="{{ url_for('car_history', car_id=r.car_id) }}">{{ r.car_number }}</a></td>
       <td>{{ r.fleet_name }}</td>
       <td>{{ r.maint_task_title }}</td>
       <td>{{ r.maint_task_interval_days }}</td>
