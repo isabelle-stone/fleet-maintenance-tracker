@@ -1,6 +1,6 @@
 import os
 import sqlite3
-from flask import Flask, render_template, request, redirect, url_for, session, flash
+from flask import Flask, render_template, request, redirect, url_for, session, flash, jsonify
 
 from functools import wraps
 from werkzeug.security import check_password_hash
@@ -63,32 +63,36 @@ def logout():
 def index():
     return render_template("index.html")
 
+# overdue query
+# due date is calculated not stored (last work order + interval)
+def get_overdue_rows(conn):
+    return conn.execute(
+        """WITH latest AS ( 
+            SELECT car_id, maint_task_id, MAX(work_order_performed_on) AS last_performed 
+            FROM WorkOrder 
+            GROUP BY car_id, maint_task_id 
+        ), 
+        schedule AS ( 
+            SELECT c.car_id, c.car_number, f.fleet_name, mt.maint_task_id, mt.maint_task_title, mt.maint_task_interval_days, l.last_performed, DATE(l.last_performed, '+' || mt.maint_task_interval_days || ' days') AS due_date 
+            FROM Car c 
+            JOIN Fleet f ON f.fleet_id = c.fleet_id 
+            JOIN FleetTask ft ON ft.fleet_id = c.fleet_id 
+            JOIN MaintTask mt ON mt.maint_task_id = ft.maint_task_id 
+            LEFT JOIN latest l ON l.car_id = c.car_id AND l.maint_task_id = mt.maint_task_id 
+        ) 
+        SELECT *, CAST(JULIANDAY('now') - JULIANDAY(due_date) AS INTEGER) AS days_overdue 
+        FROM schedule 
+        WHERE last_performed IS NULL OR due_date < DATE('now') 
+        ORDER BY due_date IS NOT NULL, due_date """).fetchall()
+
+
 @app.route("/overdue")
 @login_required
 def overdue():
     conn = get_db()
-    rows = conn.execute("""WITH latest AS (
-        SELECT car_id, maint_task_id, 
-        MAX(work_order_performed_on) AS last_performed 
-        FROM WorkOrder
-        GROUP BY car_id, maint_task_id
-        ),
-        schedule AS (
-            SELECT c.car_id, c.car_number, f.fleet_name, mt.maint_task_id, mt.maint_task_title, mt.maint_task_interval_days, l.last_performed,
-            DATE(l.last_performed, '+' || mt.maint_task_interval_days || ' days') AS due_date
-            FROM Car c
-            JOIN Fleet f ON f.fleet_id = c.fleet_id
-            JOIN FleetTask ft ON ft.fleet_id = c.fleet_id
-            JOIN MaintTask mt ON mt.maint_task_id = ft.maint_task_id
-            LEFT JOIN latest l ON l.car_id = c.car_id AND l.maint_task_id = mt.maint_task_id
-        )
-        SELECT *, CAST(JULIANDAY('now') - JULIANDAY(due_date) AS INTEGER) AS days_overdue
-        FROM schedule
-        WHERE last_performed IS NULL OR due_date < DATE('now')
-        ORDER BY due_date IS NOT NULL, due_date""").fetchall()
+    rows = get_overdue_rows(conn)
     conn.close()
     return render_template("overdue.html", rows=rows)
-
 
 @app.route("/cars")
 @login_required
@@ -324,6 +328,101 @@ def new_work_order():
                 return redirect(url_for("overdue"))
     conn.close() 
     return render_template("work_order_form.html", cars=cars, tasks=tasks, car_id=car_id, task_id=task_id, today=date.today().isoformat())
+
+# REST API:
+# returned as json instead of html...
+# similar to login_required but returns a JSON 401 instead of redirecting to login 
+def api_login_required(view): 
+    @wraps(view) 
+    def wrapped(*args, **kwargs): 
+        if "user_id" not in session: 
+            return jsonify({"error": "login required"}), 401 
+        return view(*args, **kwargs)
+    return wrapped 
+
+# GET /api/cars: every car with its fleet 
+@app.route("/api/cars") 
+@api_login_required 
+def api_cars(): 
+    conn = get_db() 
+    rows = conn.execute(
+        """ SELECT c.car_id, c.car_number, f.fleet_name 
+        FROM Car c JOIN Fleet f ON f.fleet_id = c.fleet_id 
+        ORDER BY f.fleet_name, c.car_number """).fetchall() 
+    conn.close() 
+    # convert each row to a dict because sqlite3.Row cant be turned into JSON directly
+    return jsonify([dict(r) for r in rows]) 
+
+# GET /api/cars/<id>/history: one car's work orders, newest first 
+@app.route("/api/cars/<int:car_id>/history") 
+@api_login_required 
+def api_car_history(car_id): 
+    conn = get_db() 
+    car = conn.execute("SELECT car_id FROM Car WHERE car_id = ?", (car_id,)).fetchone() 
+    if car is None:
+        conn.close() 
+        return jsonify({"error": "car not found"}), 404
+    rows = conn.execute(
+        """ 
+        SELECT wo.work_order_id, wo.work_order_performed_on, mt.maint_task_title, u.user_username, wo.work_order_notes 
+        FROM WorkOrder wo 
+        JOIN MaintTask mt ON mt.maint_task_id = wo.maint_task_id 
+        JOIN User u ON u.user_id = wo.user_id 
+        WHERE wo.car_id = ? 
+        ORDER BY wo.work_order_performed_on DESC, wo.work_order_id DESC 
+        """, (car_id,)).fetchall() 
+    conn.close() 
+    return jsonify([dict(r) for r in rows])
+
+# GET /api/overdue: same list as the overdue page 
+@app.route("/api/overdue")
+@api_login_required 
+def api_overdue(): 
+    conn = get_db() 
+    rows = get_overdue_rows(conn) 
+    conn.close() 
+    return jsonify([dict(r) for r in rows])
+
+# POST /api/work-orders: log a work order with JSON 
+# {"car_id": 9, "task_id": 1, "performed_on": "2026-12-02", "notes": "blah blah"} 
+# performed_on & notes are optional, date defaults to today
+@app.route("/api/work-orders", methods=["POST"]) 
+@api_login_required 
+def api_create_work_order(): 
+    data = request.get_json(silent=True) or {}  
+    car_id = data.get("car_id") 
+    task_id = data.get("task_id") 
+    performed_on = data.get("performed_on", date.today().isoformat()) 
+    notes = data.get("notes")
+
+    try: 
+        if date.fromisoformat(performed_on) > date.today(): 
+            return jsonify({"error": "date can't be in the future"}), 400 
+    except (TypeError, ValueError): 
+        return jsonify({"error": "performed_on must be YYYY-MM-DD"}), 400
+    
+    # check if the car exists AND if the task applies to its fleet
+    conn = get_db() 
+    valid = conn.execute(
+        """ 
+        SELECT 1 
+        FROM Car c 
+        JOIN FleetTask ft ON ft.fleet_id = c.fleet_id 
+        WHERE c.car_id = ? AND ft.maint_task_id = ? 
+        """, (car_id, task_id)).fetchone() 
+    if valid is None: 
+        conn.close() 
+        return jsonify({"error": "car not found, or task doesn't apply to its fleet"}), 400 
+    
+    cur = conn.execute(
+        """ 
+        INSERT INTO WorkOrder (car_id, maint_task_id, user_id, work_order_performed_on, work_order_notes) 
+        VALUES (?, ?, ?, ?, ?) 
+        """, (car_id, task_id, session["user_id"], performed_on, notes)) 
+    conn.commit() 
+    new_id = cur.lastrowid 
+    conn.close() 
+    return jsonify({"work_order_id": new_id}), 201  
 
 if __name__ == "__main__":
     app.run(debug=True, port=5001)
