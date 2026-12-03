@@ -1,5 +1,75 @@
 {% extends "base.html" %}
 {% block content %}
-  <h1>Fleet Maintenance Tracker</h1>
-  <p>HEYYYyyyyy {{ session.username }} :P</p>
+<div class="dash">
+
+  <section class="dash-main">
+    <h1>Good to see you, {{ session.username }}.</h1>
+    <p class="lede">
+      {{ stats.cars }} cars across {{ stats.fleets }} fleets.
+      {{ stats.late }} tasks are overdue and {{ stats.soon }} are due this week.
+    </p>
+
+    <div class="cards">
+      <!-- overdue: whole card links to the overdue page -->
+      <a class="card salmon shape-circle" href="{{ url_for('overdue') }}">
+        <h3>Overdue</h3>
+        <p class="big">{{ stats.late }}</p>
+        <p class="sub">car + task pairs past due</p>
+      </a>
+
+      <!-- due within 7 days -->
+      <div class="card mustard shape-arc">
+        <h3>Due this week</h3>
+        {% if due_soon %}
+          <ul class="mini-list">
+            {% for r in due_soon %}
+            <li>
+              <span class="mono">{{ r.car_number }}</span>
+              {{ r.maint_task_title }}
+              <span class="pill">{{ "today" if r.days_left == 0 else r.days_left ~ "d" }}</span>
+            </li>
+            {% endfor %}
+          </ul>
+        {% else %}
+          <p class="sub">Nothing due in the next 7 days.</p>
+        {% endif %}
+      </div>
+
+      <!-- % on schedule per fleet, bar colored by fleet -->
+      <div class="card sage shape-stripes">
+        <h3>Fleet health</h3>
+        {% for name, f in fleets.items() %}
+        <div class="line-row">
+          <span class="fleet fleet-{{ name }}">{{ name }}</span>
+          <div class="line-track">
+            <div class="line-fill fleet-{{ name }}" style="width: {{ f.pct }}%"></div>
+          </div>
+          <span class="mono">{{ f.pct }}%</span>
+        </div>
+        {% endfor %}
+      </div>
+
+      <div class="card blue shape-diamond">
+        <h3>Logged this month</h3>
+        <p class="big">{{ stats.month }}</p>
+        <a class="btn" href="{{ url_for('new_work_order') }}">Log work</a>
+      </div>
+    </div>
+  </section>
+
+  <!-- recent work drawn as a track: each work order is a station -->
+  <aside class="dash-side">
+    <h2>Recent work</h2>
+    <ol class="track">
+      {% for o in recent %}
+      <li class="station fleet-{{ o.fleet_name }}">
+        <span class="mono date">{{ o.work_order_performed_on }}</span>
+        <a href="{{ url_for('car_history', car_id=o.car_id) }}"><b>{{ o.car_number }}</b></a>
+        <span class="task">{{ o.maint_task_title }}</span>
+      </li>
+      {% endfor %}
+    </ol>
+  </aside>
+
+</div>
 {% endblock %}

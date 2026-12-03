@@ -1,29 +1,25 @@
 {% extends "base.html" %}
 {% block content %}
-  <h1>Car {{ car.car_number }} ({{ car.fleet_name }})</h1>
-  <p>
-    <a href="{{ url_for('new_work_order', car_id=car.car_id) }}">+ Log work for this car</a>
+  <h1>
+    <span class="mono car-num big-num">{{ car.car_number }}</span>
+    <span class="fleet fleet-{{ car.fleet_name }}">{{ car.fleet_name }}</span>
+  </h1>
+  <p class="lede">
+    {{ orders|length }} work order(s) on this car.
+    <a class="btn" href="{{ url_for('new_work_order', car_id=car.car_id) }}">Log work for this car</a>
   </p>
 
   {% if orders %}
-    <p>{{ orders|length }} work order(s)</p>
-    <table>
-      <tr>
-        <th>Date</th>
-        <th>Task</th>
-        <th>Logged by</th>
-        <th>Notes</th>
-      </tr>
+    <ol class="track long fleet-{{ car.fleet_name }}">
       {% for o in orders %}
-      <tr>
-        <td>{{ o.work_order_performed_on }}</td>
-        <td>{{ o.maint_task_title }}</td>
-        <td>{{ o.user_username }}</td>
-        <td>{{ o.work_order_notes or "" }}</td>
-      </tr>
+      <li class="station">
+        <span class="mono date">{{ o.work_order_performed_on }}</span>
+        <b>{{ o.maint_task_title }}</b>
+        <span class="task">logged by {{ o.user_username }}{% if o.work_order_notes %} · {{ o.work_order_notes }}{% endif %}</span>
+      </li>
       {% endfor %}
-    </table>
+    </ol>
   {% else %}
-    <p>No work orders yet. This car has never been serviced.</p>
+    <p class="empty">This car has never left the yard. No work orders yet.</p>
   {% endif %}
 {% endblock %}

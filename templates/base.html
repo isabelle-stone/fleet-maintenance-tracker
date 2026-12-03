@@ -2,19 +2,36 @@
 <html>
 <head>
   <title>{% block title %}Fleet Maintenance Tracker{% endblock %}</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;700;800&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
 </head>
-<body>
-  <nav>
-    <a href="{{ url_for('index') }}">Home</a>
-    {% if session.user_id %}
-      <a href="{{ url_for('overdue') }}">Overdue</a>
-      <a href="{{ url_for('cars') }}">Cars</a>
-      <a href="{{ url_for('tasks') }}">Tasks</a>
-      <a href="{{ url_for('new_work_order') }}">Log Work</a>
-      <span class="user">{{ session.username }} · <a href="{{ url_for('logout') }}">Log out</a></span>
-    {% endif %}
-  </nav>
+<body class="{{ 'app' if session.user_id else 'guest' }}">
+
+  {% if session.user_id %}
+  <aside class="sidebar">
+    <a class="wordmark" href="{{ url_for('index') }}">fleet<span class="signal-dot"></span></a>
+
+    <p class="nav-label">General</p>
+    <nav>
+      <a href="{{ url_for('index') }}" class="{{ 'active' if request.endpoint == 'index' }}">Dashboard</a>
+      <a href="{{ url_for('overdue') }}" class="{{ 'active' if request.endpoint == 'overdue' }}">Overdue</a>
+      <a href="{{ url_for('new_work_order') }}" class="{{ 'active' if request.endpoint == 'new_work_order' }}">Log Work</a>
+    </nav>
+
+    <p class="nav-label">Manage</p>
+    <nav>
+      <a href="{{ url_for('cars') }}" class="{{ 'active' if request.endpoint in ['cars', 'add_car', 'edit_car', 'car_history'] }}">Cars</a>
+      <a href="{{ url_for('tasks') }}" class="{{ 'active' if request.endpoint in ['tasks', 'add_task', 'edit_task'] }}">Tasks</a>
+    </nav>
+
+    <div class="sidebar-foot">
+      <span class="user">{{ session.username }}</span>
+      <a href="{{ url_for('logout') }}">Log out</a>
+    </div>
+  </aside>
+  {% endif %}
+
   <main>
     {% with messages = get_flashed_messages() %}
       {% if messages %}
@@ -23,7 +40,7 @@
         </ul>
       {% endif %}
     {% endwith %}
-  
+
     {% block content %}{% endblock %}
   </main>
 

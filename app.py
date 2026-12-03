@@ -58,10 +58,77 @@ def logout():
     session.clear()
     return redirect(url_for("login"))
 
+# DASHBOARD....
+# Every car & task pair w/ its due date & status
+def get_schedule_rows(conn):
+    return conn.execute("""
+        WITH latest AS (
+            SELECT car_id, maint_task_id, MAX(work_order_performed_on) AS last_performed
+            FROM WorkOrder
+            GROUP BY car_id, maint_task_id
+        ),
+        schedule AS (
+            SELECT c.car_id, c.car_number, f.fleet_name, mt.maint_task_title, l.last_performed, DATE(l.last_performed, '+' || mt.maint_task_interval_days || ' days') AS due_date
+            FROM Car c
+            JOIN Fleet f ON f.fleet_id = c.fleet_id
+            JOIN FleetTask ft ON ft.fleet_id = c.fleet_id
+            JOIN MaintTask mt ON mt.maint_task_id = ft.maint_task_id
+            LEFT JOIN latest l ON l.car_id = c.car_id AND l.maint_task_id = mt.maint_task_id
+        )
+        SELECT *,
+               CASE
+                   WHEN last_performed IS NULL OR due_date < DATE('now') THEN 'late'
+                   WHEN due_date <= DATE('now', '+7 days')               THEN 'soon'
+                   ELSE 'ok'
+               END AS status,
+               CAST(JULIANDAY(due_date) - JULIANDAY('now') AS INTEGER) AS days_left
+        FROM schedule
+        ORDER BY due_date
+    """).fetchall()
+
 @app.route("/")
 @login_required
 def index():
-    return render_template("index.html")
+    conn = get_db()
+    schedule = get_schedule_rows(conn)
+
+    # fleet health = % of each fleetss car+task pairs that are not overdue
+    fleets = {}
+    for r in schedule:
+        f = fleets.setdefault(r["fleet_name"], {"total": 0, "ok": 0, "late": 0})
+        f["total"] += 1
+        if r["status"] == "late":
+            f["late"] += 1
+        else:
+            f["ok"] += 1
+    for f in fleets.values():
+        f["pct"] = round(100 * f["ok"] / f["total"]) if f["total"] else 0
+
+    stats = {
+        "cars": conn.execute("SELECT COUNT(*) FROM Car").fetchone()[0],
+        "fleets": len(fleets),
+        "late": sum(1 for r in schedule if r["status"] == "late"),
+        "soon": sum(1 for r in schedule if r["status"] == "soon"),
+        "month": conn.execute(
+            "SELECT COUNT(*) FROM WorkOrder "
+            "WHERE work_order_performed_on >= DATE('now', 'start of month')").fetchone()[0],
+    }
+
+    due_soon = [r for r in schedule if r["status"] == "soon"][:5]
+
+    recent = conn.execute("""
+        SELECT wo.work_order_performed_on, c.car_id, c.car_number, f.fleet_name, mt.maint_task_title
+        FROM WorkOrder wo
+        JOIN Car c ON c.car_id = wo.car_id
+        JOIN Fleet f ON f.fleet_id = c.fleet_id
+        JOIN MaintTask mt ON mt.maint_task_id = wo.maint_task_id
+        ORDER BY wo.work_order_performed_on DESC, wo.work_order_id DESC
+        LIMIT 6
+    """).fetchall()
+    conn.close()
+
+    return render_template("index.html", stats=stats, fleets=fleets,
+                           due_soon=due_soon, recent=recent)
 
 # overdue query
 # due date is calculated not stored (last work order + interval)

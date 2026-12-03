@@ -1,29 +1,37 @@
 {% extends "base.html" %}
 {% block content %}
-  <h1>Overdue Maintenance</h1>
-  <p>{{ rows|length }} overdue task(s)</p>
+  <h1>Overdue</h1>
+  <p class="lede">{{ rows|length }} overdue task(s), most urgent first.</p>
 
   <table>
     <tr>
       <th>Car</th>
       <th>Fleet</th>
       <th>Task</th>
-      <th>Interval (days)</th>
+      <th>Interval</th>
       <th>Last Performed</th>
-      <th>Due Date</th>
-      <th>Days Overdue</th>
+      <th>Due</th>
+      <th>Late by</th>
       <th></th>
     </tr>
     {% for r in rows %}
     <tr class="{{ 'never' if r.last_performed is none else '' }}">
-      <td><a href="{{ url_for('car_history', car_id=r.car_id) }}">{{ r.car_number }}</a></td>
-      <td>{{ r.fleet_name }}</td>
+      <td><a class="mono car-num" href="{{ url_for('car_history', car_id=r.car_id) }}">{{ r.car_number }}</a></td>
+      <td><span class="fleet fleet-{{ r.fleet_name }}">{{ r.fleet_name }}</span></td>
       <td>{{ r.maint_task_title }}</td>
-      <td>{{ r.maint_task_interval_days }}</td>
-      <td>{{ r.last_performed or "Never" }}</td>
-      <td>{{ r.due_date or "—" }}</td>
-      <td>{{ r.days_overdue if r.days_overdue is not none else "Never serviced" }}</td>
-      <td><a href="{{ url_for('new_work_order', car_id=r.car_id, task_id=r.maint_task_id) }}">Log</a></td>
+      <td class="mono">{{ r.maint_task_interval_days }}d</td>
+      <td class="mono">{{ r.last_performed or "Never" }}</td>
+      <td class="mono">{{ r.due_date or "—" }}</td>
+      <td>
+        {% if r.days_overdue is none %}
+          <span class="pill late">never serviced</span>
+        {% elif r.days_overdue > 30 %}
+          <span class="pill late">{{ r.days_overdue }} day{{ "s" if r.days_overdue != 1 }}</span>
+        {% else %}
+          <span class="pill soon">{{ r.days_overdue }} day{{ "s" if r.days_overdue != 1 }}</span>
+        {% endif %}
+      </td>
+      <td><a class="btn small" href="{{ url_for('new_work_order', car_id=r.car_id, task_id=r.maint_task_id) }}">Log</a></td>
     </tr>
     {% endfor %}
   </table>

@@ -1,83 +1,377 @@
-* { box-sizing: border-box; }
 
-body {
-  margin: 0;
-  font-family: -apple-system, "Segoe UI", Helvetica, Arial, sans-serif;
-  background: #f6f4f1;
-  color: #2b2b2b;
-}
 
-/* NAV!!!! */
-nav {
-  display: flex;
-  align-items: center;
-  gap: 18px;
-  padding: 14px 32px;
-  background: #4a2c2a;
-}
-nav a { color: #fff; text-decoration: none; font-weight: 600; }
-nav a:hover { color: #7fd3d8; }
-nav .user { margin-left: auto; color: #e8dcd6; font-size: 14px; }
+   :root {
+    --cream:   #f3e8d8;
+    --paper:   #fbf6ee;
+    --ink:     #1e2a44;
+    --blue:    #6f8fb3;
+    --salmon:  #e8a48c;
+    --mustard: #e6c35c;
+    --sage:    #9bb07f;
+    --lilac:   #c9b6e4;
+    --red:     #d9534f;
+    --muted:   #6b6f7d;
+    --radius:  22px;
+  }
+  
+  /* one "line color" per fleet, used for badges, bars and tracks */
+  .fleet-M7 { --line: #4f7cc4; }
+  .fleet-M9 { --line: #e07a5f; }
+  .fleet-C3 { --line: #d9a722; }
+  
+  * { box-sizing: border-box; }
+  
+  body {
+    margin: 0;
+    font-family: "Inter", Helvetica, Arial, sans-serif;
+    background: var(--cream);
+    color: var(--ink);
+  }
+  
+  h1 {
+    font-size: 40px;
+    font-weight: 800;
+    letter-spacing: -1px;
+    margin: 0 0 6px;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+  }
+  h2 { font-size: 18px; font-weight: 700; margin: 0 0 16px; }
+  h3 { font-size: 16px; font-weight: 700; margin: 0 0 12px; }
+  
+  .lede { color: var(--muted); margin: 0 0 28px; max-width: 620px; line-height: 1.5; }
+  .mono { font-family: "Space Mono", monospace; }
+  a { color: var(--ink); }
+  
+  /* ---------- Layout: sidebar + main ---------- */
+  
+  body.app {
+    display: grid;
+    grid-template-columns: 230px 1fr;
+    min-height: 100vh;
+  }
+  
+  .sidebar {
+    background: var(--ink);
+    color: var(--cream);
+    padding: 28px 18px;
+    margin: 14px;
+    border-radius: var(--radius);
+    display: flex;
+    flex-direction: column;
+    position: sticky;
+    top: 14px;
+    height: calc(100vh - 28px);
+  }
+  
+  .wordmark {
+    font-size: 28px;
+    font-weight: 800;
+    letter-spacing: -1px;
+    color: var(--cream);
+    text-decoration: none;
+    margin: 0 10px 28px;
+    display: inline-flex;
+    align-items: flex-start;
+  }
+  .wordmark.dark { color: var(--ink); margin: 0 0 18px; }
+  .signal-dot {
+    width: 9px;
+    height: 9px;
+    margin-left: 3px;
+    border-radius: 50%;
+    background: var(--red);
+    box-shadow: 0 0 0 3px rgba(217, 83, 79, 0.25);
+  }
+  
+  .nav-label {
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 1.5px;
+    color: #8f97ad;
+    margin: 18px 10px 8px;
+  }
+  .sidebar nav { display: flex; flex-direction: column; gap: 2px; }
+  .sidebar nav a {
+    color: var(--cream);
+    text-decoration: none;
+    padding: 10px 12px;
+    border-radius: 12px;
+    font-weight: 500;
+  }
+  .sidebar nav a:hover { background: rgba(255, 255, 255, 0.07); }
+  .sidebar nav a.active { background: var(--cream); color: var(--ink); font-weight: 700; }
+  
+  .sidebar-foot {
+    margin-top: auto;
+    padding: 14px 10px 0;
+    border-top: 1px solid rgba(255, 255, 255, 0.12);
+    display: flex;
+    justify-content: space-between;
+    font-size: 14px;
+  }
+  .sidebar-foot a { color: var(--mustard); }
+  
+  main { padding: 42px 44px; max-width: 1200px; }
+  
+  /* ---------- Flash ---------- */
+  
+  .flash {
+    list-style: none;
+    padding: 12px 18px;
+    margin: 0 0 24px;
+    background: var(--paper);
+    border-left: 5px solid var(--blue);
+    border-radius: 12px;
+  }
+  
+  /* ---------- Dashboard ---------- */
+  
+  .dash { display: grid; grid-template-columns: 1fr 300px; gap: 32px; }
+  
+  .cards { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+  
+  .card {
+    position: relative;
+    overflow: hidden;
+    padding: 24px;
+    border-radius: var(--radius);
+    min-height: 190px;
+    color: var(--ink);
+    text-decoration: none;
+  }
+  .card > * { position: relative; z-index: 1; }
+  .card.salmon  { background: var(--salmon); }
+  .card.mustard { background: var(--mustard); }
+  .card.sage    { background: var(--sage); }
+  .card.blue    { background: #a9bfdb; }
+  .card.lilac   { background: var(--lilac); }
+  a.card:hover  { transform: translateY(-2px); transition: transform 0.15s; }
+  
+  .big { font-size: 64px; font-weight: 800; letter-spacing: -2px; margin: 0; line-height: 1; }
+  .sub { margin: 8px 0 0; font-size: 14px; opacity: 0.75; }
+  
+  /* big flat shapes bleeding off the corner of each card */
+  .card::after { content: ""; position: absolute; z-index: 0; opacity: 0.35; }
+  
+  .shape-circle::after {            /* signal light */
+    width: 170px; height: 170px;
+    right: -40px; bottom: -50px;
+    border-radius: 50%;
+    background: #c4664b;
+  }
+  .shape-arc::after {               /* curve of track */
+    width: 220px; height: 220px;
+    right: -110px; top: -110px;
+    border-radius: 50%;
+    border: 34px solid #b8902a;
+  }
+  .shape-stripes::after {           /* parallel rail lines */
+    width: 160px; height: 120px;
+    right: -20px; bottom: -10px;
+    transform: rotate(-35deg);
+    background: repeating-linear-gradient(0deg, #6e8656 0 12px, transparent 12px 24px);
+  }
+  .shape-diamond::after {           /* railroad sign */
+    width: 120px; height: 120px;
+    right: -30px; bottom: -30px;
+    transform: rotate(45deg);
+    background: #6f8fb3;
+  }
+  
+  .mini-list { list-style: none; padding: 0; margin: 0; font-size: 14px; }
+  .mini-list li { display: flex; gap: 8px; align-items: center; padding: 5px 0; }
+  .mini-list .pill { margin-left: auto; }
+  
+  /* fleet health bars */
+  .line-row { display: grid; grid-template-columns: 48px 1fr 44px; gap: 10px; align-items: center; margin-bottom: 10px; }
+  .line-track { height: 10px; background: rgba(30, 42, 68, 0.15); border-radius: 10px; overflow: hidden; }
+  .line-fill { height: 100%; border-radius: 10px; background: var(--line, var(--ink)); }
+  
 
-/* Page Stuff */
-main {
-  max-width: 1000px;
-  margin: 32px auto;
-  padding: 0 24px;
-}
-h1 { color: #4a2c2a; margin-top: 0; }
-
-/* Flash */
-.flash {
-  list-style: none;
-  padding: 12px 16px;
-  margin: 0 0 20px;
-  background: #e6f6f7;
-  border-left: 4px solid #2a9aa3;
-  border-radius: 4px;
-}
-
-/* tables */
-table {
-  width: 100%;
-  border-collapse: collapse;
-  background: #fff;
-  border-radius: 6px;
-  overflow: hidden;
-  box-shadow: 0 1px 3px rgba(0,0,0,0.08);
-}
-th, td { padding: 10px 14px; text-align: left; border-bottom: 1px solid #eee; }
-th { background: #efe9e5; color: #4a2c2a; font-size: 14px; }
-tr:hover td { background: #faf7f5; }
-tr.never td { background: #fdecec; }
-
-/* forms & butttons & links */
-a { color: #2a9aa3; }
-
-button, .btn {
-  display: inline-block;
-  padding: 7px 14px;
-  border: none;
-  border-radius: 4px;
-  background: #2a9aa3;
-  color: #fff;
-  font-size: 14px;
-  cursor: pointer;
-  text-decoration: none;
-}
-button:hover, .btn:hover { background: #217d85; }
-button.danger { background: #c0392b; }
-button.danger:hover { background: #962d22; }
-
-form label { display: block; margin-bottom: 14px; font-weight: 600; }
-input, select {
-  display: block;
-  margin-top: 4px;
-  padding: 8px 10px;
-  width: 100%;
-  max-width: 360px;
-  border: 1px solid #ccc;
-  border-radius: 4px;
-  font-size: 15px;
-}
-input[type="checkbox"] { display: inline; width: auto; margin-right: 6px; }
+  
+  .fleet {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 38px;
+    height: 26px;
+    padding: 0 9px;
+    border-radius: 13px;
+    background: var(--line, #8a8fa3);   /* grey for any fleet without a color */
+    color: #fff;
+    font-size: 12px;
+    font-weight: 800;
+    letter-spacing: 0.5px;
+  }
+  
+  .car-num {
+    display: inline-block;
+    padding: 3px 9px;
+    border-radius: 8px;
+    background: var(--ink);
+    color: var(--cream);
+    text-decoration: none;
+    font-weight: 700;
+    font-size: 14px;
+  }
+  .car-num.big-num { font-size: 32px; padding: 4px 14px; border-radius: 12px; }
+  
+  
+  .pill {
+    display: inline-block;
+    padding: 3px 10px;
+    border-radius: 20px;
+    font-size: 12px;
+    font-weight: 700;
+    background: rgba(30, 42, 68, 0.12);
+    white-space: nowrap;
+  }
+  .pill.late { background: #f6d6d4; color: var(--red); }
+  .pill.soon { background: #f7e7b8; color: #8a6a12; }
+  
+  
+  .track {
+    list-style: none;
+    margin: 0;
+    padding: 0 0 0 26px;
+    position: relative;
+  }
+  .track::before {     /* the rail itself */
+    content: "";
+    position: absolute;
+    left: 8px; top: 8px; bottom: 8px;
+    width: 6px;
+    border-radius: 3px;
+    background: var(--line, var(--blue));
+  }
+  .station { position: relative; padding: 0 0 20px 14px; display: flex; flex-direction: column; gap: 2px; }
+  .station::before {   /* the station circle */
+    content: "";
+    position: absolute;
+    left: -24px; top: 2px;
+    width: 12px; height: 12px;
+    border-radius: 50%;
+    background: var(--paper);
+    border: 4px solid var(--line, var(--ink));
+  }
+  .station .date { font-size: 12px; color: var(--muted); }
+  .station .task { font-size: 14px; color: var(--muted); }
+  .station a { text-decoration: none; }
+  
+  .dash-side {
+    background: var(--paper);
+    border-radius: var(--radius);
+    padding: 24px;
+    align-self: start;
+  }
+  .dash-side .track::before { background: #c9cfdc; }   /* mixed fleets: neutral rail */
+  
+  .track.long { max-width: 640px; }
+  .track.long .station { padding-bottom: 26px; }
+  .track.long .station b { font-size: 17px; }
+  
+  .empty {
+    padding: 28px;
+    background: var(--paper);
+    border-radius: var(--radius);
+    color: var(--muted);
+  }
+  
+  
+  table { width: 100%; border-collapse: separate; border-spacing: 0 8px; }
+  th {
+    text-align: left;
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    color: var(--muted);
+    padding: 0 14px;
+  }
+  td { background: var(--paper); padding: 12px 14px; }
+  td:first-child { border-radius: 14px 0 0 14px; }
+  td:last-child  { border-radius: 0 14px 14px 0; }
+  tr.never td { background: #f8e1dc; }
+  
+  
+  button, .btn {
+    display: inline-block;
+    padding: 10px 20px;
+    border: none;
+    border-radius: 30px;
+    background: var(--ink);
+    color: var(--cream);
+    font: 600 14px "Inter", sans-serif;
+    text-decoration: none;
+    cursor: pointer;
+  }
+  button:hover, .btn:hover { background: #33416a; }
+  .btn.small { padding: 6px 14px; font-size: 13px; }
+  button.danger { background: transparent; color: var(--red); border: 2px solid var(--red); padding: 6px 14px; }
+  button.danger:hover { background: var(--red); color: #fff; }
+  td a + form, button + a { margin-left: 10px; }
+  
+  form label { display: block; margin-bottom: 16px; font-weight: 600; font-size: 14px; }
+  input, select {
+    display: block;
+    margin-top: 6px;
+    padding: 11px 14px;
+    width: 100%;
+    max-width: 380px;
+    border: 2px solid transparent;
+    border-radius: 12px;
+    background: var(--paper);
+    font: 15px "Inter", sans-serif;
+    color: var(--ink);
+  }
+  input:focus, select:focus { outline: none; border-color: var(--blue); }
+  input[type="checkbox"] { display: inline; width: auto; margin-right: 6px; accent-color: var(--ink); }
+  
+  form br { display: none; }
+  
+  
+  body.guest {
+    background: var(--blue);
+    min-height: 100vh;
+    overflow: hidden;
+  }
+  body.guest main { max-width: none; padding: 0; }
+  
+  .login-card {
+    position: relative;
+    z-index: 1;
+    max-width: 400px;
+    margin: 12vh auto 0;
+    padding: 36px;
+    background: var(--cream);
+    border-radius: 28px;
+  }
+  .login-card button { width: 100%; margin-top: 6px; }
+  
+  .map-lines {
+    position: fixed;
+    left: -5vw; right: -5vw; bottom: -40px;
+    height: 200px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    transform: rotate(-4deg);
+  }
+  .map-lines i { height: 12px; border-radius: 6px; display: block; }
+  .map-lines i:nth-child(1) { background: var(--mustard); }
+  .map-lines i:nth-child(2) { background: var(--salmon); }
+  .map-lines i:nth-child(3) { background: var(--sage); }
+  .map-lines i:nth-child(4) { background: var(--lilac); }
+  .map-lines i:nth-child(5) { background: var(--cream); }
+  
+  
+  @media (max-width: 1000px) {
+    .dash { grid-template-columns: 1fr; }
+  }
+  @media (max-width: 760px) {
+    body.app { grid-template-columns: 1fr; }
+    .sidebar { position: static; height: auto; }
+    .cards { grid-template-columns: 1fr; }
+    main { padding: 24px; }
+  }
